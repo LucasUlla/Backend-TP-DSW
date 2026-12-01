@@ -1,0 +1,101 @@
+@base = http://localhost:3000/api
+@json = application/json
+
+### =========================== LOGIN ===========================
+
+# @name loginAdmin
+POST {{base}}/clients/login
+Content-Type: {{json}}
+
+{
+  "email": "admin@club.com",
+  "password": "admin123"
+}
+
+###
+@adminToken = {{loginAdmin.response.body.data.token}}
+
+# @name loginSocio
+POST {{base}}/clients/login
+Content-Type: {{json}}
+
+{
+  "email": "socio@club.com",
+  "password": "socio123"
+}
+
+###
+@socioToken = {{loginSocio.response.body.data.token}}
+
+### ========================= BASE QUOTA ========================
+
+### 1) Vigente sin datos cargados -> 404 (solo si la tabla está vacía)
+GET {{base}}/base-quota/current
+Authorization: Bearer {{socioToken}}
+
+### 2) Admin crea una cuota base -> 201
+POST {{base}}/base-quota
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{ "value": 20000 }
+
+### 3) Admin crea otra (queda como vigente) -> 201
+POST {{base}}/base-quota
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{ "value": 25000 }
+
+### 4) Socio ve la vigente -> 200, debe traer 25000
+GET {{base}}/base-quota/current
+Authorization: Bearer {{socioToken}}
+
+### 5) Admin ve el historial -> 200, orden más reciente primero
+GET {{base}}/base-quota
+Authorization: Bearer {{adminToken}}
+
+### 6) Socio ve una por id -> 200
+GET {{base}}/base-quota/1
+Authorization: Bearer {{socioToken}}
+
+### 7) Id inexistente -> 404
+GET {{base}}/base-quota/9999
+Authorization: Bearer {{socioToken}}
+
+### ===================== CASOS DE ERROR ========================
+
+### 8) Socio intenta crear -> 403 (requireAdmin)
+POST {{base}}/base-quota
+Content-Type: {{json}}
+Authorization: Bearer {{socioToken}}
+
+{ "value": 30000 }
+
+### 9) Sin token -> 401
+GET {{base}}/base-quota/current
+
+### 10) Token inválido -> 401
+GET {{base}}/base-quota/current
+Authorization: Bearer token.falso.123
+
+### 11) value negativo -> 400 con data: [errores]
+POST {{base}}/base-quota
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{ "value": -5 }
+
+### 12) value faltante -> 400
+POST {{base}}/base-quota
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{}
+
+### 13) value no numérico -> 400
+POST {{base}}/base-quota
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{ "value": "abc" }

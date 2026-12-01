@@ -9,6 +9,7 @@ import { priceRouter } from "./price/price.routes.js";
 import { courseRouter } from "./course/course.routes.js";
 import { inscriptionRouter } from "./inscription/inscription.routes.js";
 import { feeRouter } from "./fee/fee.routes.js";
+import { baseQuotaRouter } from './baseQuota/baseQuota.routes.js';
 
 const app = express();
 app.use(express.json()) //Middleware
@@ -27,6 +28,7 @@ app.use('/api/prices', priceRouter)
 app.use('/api/courses', courseRouter)
 app.use('/api/inscriptions', inscriptionRouter)
 app.use('/api/fees', feeRouter)
+app.use('/api/base-quota', baseQuotaRouter)
 
 
 //Por si ingresa mal a la url (notar que no hay ninguna ruta)
