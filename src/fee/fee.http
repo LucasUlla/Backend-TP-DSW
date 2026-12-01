@@ -1,0 +1,154 @@
+### =====================================================================
+### demo-fees.http — probar la generación de cuotas (REST Client de VS Code)
+### Ejecutar de arriba hacia abajo. Los ids se capturan solos de las respuestas.
+### Supuestos: las respuestas vienen como { message, data: {...} } y el login
+### devuelve el token en data.token. Si no, ajustá los JSONPath de las variables.
+### =====================================================================
+
+@base = http://localhost:3000/api
+@json = application/json
+
+@adminToken = {{loginAdmin.response.body.$.data.token}}
+@courseA = {{createCourseA.response.body.$.data.id}}
+@courseB = {{createCourseB.response.body.$.data.id}}
+@clientId = {{createClient.response.body.$.data.id}}
+
+### ---------------------------------------------------------------------
+### 1) LOGIN ADMIN
+# @name loginAdmin
+POST {{base}}/clients/login
+Content-Type: {{json}}
+
+{
+  "email": "admin@club.com",
+  "password": "admin123"
+}
+
+### ---------------------------------------------------------------------
+### 2) (OPCIONAL) Fijar valores conocidos para que los resultados sean exactos.
+### Agrega un registro nuevo (queda como el vigente). Si ya tenés precios y cuota
+### base cargados y no querés tocarlos, saltealo y usá la fórmula del resultado.
+
+### Cuota base = 500
+POST {{base}}/base-quota
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{ "value": 500 }
+
+### Precio del deporte 2 = 1500
+POST {{base}}/prices
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{ "value": 1500, "sport": 2 }
+
+### Precio del deporte 3 = 1000
+POST {{base}}/prices
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{ "value": 1000, "sport": 3 }
+
+### ---------------------------------------------------------------------
+### 3) CURSOS (course_no es único: si 101/102 ya existen, cambialos)
+### Dictan de nov-2026 a mar-2027, así cuentan para los períodos 2026-11 a 2027-03.
+### Días distintos entre sí, para que no choquen de horario.
+
+# @name createCourseA
+POST {{base}}/courses
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "course_no": 101,
+  "days": ["Lunes", "Miercoles"],
+  "start_time": "18:00",
+  "end_time": "19:00",
+  "professor": "Prof. Demo A",
+  "start_date": "2026-11-10",
+  "finish_date": "2027-03-31",
+  "quota": 10,
+  "sport": 2
+}
+
+###
+# @name createCourseB
+POST {{base}}/courses
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "course_no": 102,
+  "days": ["Martes", "Jueves"],
+  "start_time": "18:00",
+  "end_time": "19:00",
+  "professor": "Prof. Demo B",
+  "start_date": "2026-11-10",
+  "finish_date": "2027-03-31",
+  "quota": 10,
+  "sport": 3
+}
+
+### ---------------------------------------------------------------------
+### 4) CLIENTE NUEVO (no requiere token). Email y DNI son únicos: si lo repetís, cambialos.
+# @name createClient
+POST {{base}}/clients
+Content-Type: {{json}}
+
+{
+  "name": "Cuota",
+  "surname": "Demo",
+  "email": "cuota.demo@club.com",
+  "doc": "41222333",
+  "password": "demo1234",
+  "birth_date": "1999-04-15",
+  "type_user": "Socio"
+}
+
+### ---------------------------------------------------------------------
+### 5) INSCRIPCIONES (el admin inscribe en representación del cliente)
+POST {{base}}/inscriptions
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{ "client": {{clientId}}, "course": {{courseA}} }
+
+###
+POST {{base}}/inscriptions
+Content-Type: {{json}}
+Authorization: Bearer {{adminToken}}
+
+{ "client": {{clientId}}, "course": {{courseB}} }
+
+### ---------------------------------------------------------------------
+### 6) GENERAR LA CUOTA DE 2026-12 -> 201 (base + curso A + curso B)
+POST {{base}}/fees/generate/{{clientId}}?period=2026-12
+Authorization: Bearer {{adminToken}}
+
+### 7) Ver las cuotas del cliente -> 200
+GET {{base}}/fees?clientId={{clientId}}
+Authorization: Bearer {{adminToken}}
+
+### ---------------------------------------------------------------------
+### 8) CASOS EXTRA
+
+### 8a) Repetir la misma cuota -> 409 (ya existe para ese cliente y período)
+POST {{base}}/fees/generate/{{clientId}}?period=2026-12
+Authorization: Bearer {{adminToken}}
+
+### 8b) Período anterior al inicio de los cursos (2026-10) -> 201, solo cuota base
+POST {{base}}/fees/generate/{{clientId}}?period=2026-10
+Authorization: Bearer {{adminToken}}
+
+### 8c) Período posterior al fin de los cursos (2027-04) -> 201, solo cuota base
+POST {{base}}/fees/generate/{{clientId}}?period=2027-04
+Authorization: Bearer {{adminToken}}
+
+### 8d) Período con formato inválido -> 400
+POST {{base}}/fees/generate/{{clientId}}?period=2026-13
+Authorization: Bearer {{adminToken}}
+
+### 8e) Cliente inexistente -> 404
+POST {{base}}/fees/generate/99999?period=2026-12
+Authorization: Bearer {{adminToken}}

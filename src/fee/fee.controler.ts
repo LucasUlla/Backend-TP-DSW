@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { NotFoundError } from '@mikro-orm/core'
 import * as feeService from './fee.services.js'
-import { DuplicateFeeError } from './fee.services.js'
+import { DuplicateFeeError, BaseQuotaNotDefinedError, PriceNotDefinedError } from './fee.services.js'
 
 function sanitizeFeeUpdateInput(req: Request, res: Response, next: NextFunction) {
     req.body.sanitizedInput = {
@@ -25,6 +25,16 @@ function sanitizeFeeUpdateInput(req: Request, res: Response, next: NextFunction)
         return res.status(400).json({ message: "Errores de validación", data: errores })
     }
 
+    next()
+}
+function validatePeriodQuery(req: Request, res: Response, next: NextFunction) {
+    const period = req.query.period
+    if (typeof period !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+        return res.status(400).json({
+            message: 'Errores de validación',
+            data: ['period es obligatorio y debe tener el formato YYYY-MM (ej: 2026-08).']
+        })
+    }
     next()
 }
 
@@ -60,7 +70,7 @@ async function generateOne(req: Request, res: Response) {
         const fee = await feeService.generateFeeForClient(clientId, period)
         res.status(201).json({ message: 'Fee generated', data: fee })
     } catch (error: any) {
-        if (error instanceof DuplicateFeeError) {
+        if (error instanceof DuplicateFeeError || error instanceof BaseQuotaNotDefinedError || error instanceof PriceNotDefinedError) {
             return res.status(409).send({ message: error.message })
         }
         res.status(500).send({ message: error.message })
@@ -74,6 +84,9 @@ async function generateAll(req: Request, res: Response) {
         const results = await feeService.generateFeesForAllClients(period)
         res.status(201).json({ message: 'Fees generation finished', data: results })
     } catch (error: any) {
+        if (error instanceof BaseQuotaNotDefinedError) {
+            return res.status(409).send({ message: error.message })
+        }
         res.status(500).send({ message: error.message })
     }
 }
@@ -88,4 +101,4 @@ async function update(req: Request, res: Response) {
     }
 }
 
-export { sanitizeFeeUpdateInput, findAll, findOne, generateOne, generateAll, update }
+export { sanitizeFeeUpdateInput, validatePeriodQuery ,findAll, findOne, generateOne, generateAll, update }

@@ -1,0 +1,225 @@
+### =====================================================================
+### demo.http — datos de prueba para la defensa (extensión "REST Client" de VS Code)
+### Ejecutar de arriba hacia abajo con "Send Request". Los ids asumen BD vacía
+### (sports 1-3, courses 1-4). Si algún id no coincide, ajustalo en las variables.
+### Rutas/campos basados en lo que vimos; si alguna ruta difiere (ej. login), corregila.
+### =====================================================================
+
+@base = http://localhost:3000/api
+@json = application/json
+
+### ---------------------------------------------------------------------
+### 0) LOGIN ADMIN  -> copiar el token a la variable de abajo
+### (ajustá la ruta/campos si tu login es distinto)
+# @name loginAdmin
+POST {{base}}/clients/login
+Content-Type: {{json}}
+
+{
+  "email": "admin@club.com",
+  "password": "admin123"
+}
+
+### Pegá acá el token que devuelve el login (si tus rutas no exigen token, ignorá esto)
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZW1haWwiOiJhZG1pbkBjbHViLmNvbSIsInR5cGVfdXNlciI6IkFkbWluIiwiaWF0IjoxNzk0MzI2OTI5LCJleHAiOjE3OTQzMzQxMjl9.jmZmyyD79JjvFnxkL9JwUMRDGYKUdVfIEHxhLzH6VXA
+
+### ---------------------------------------------------------------------
+### 1) DEPORTES
+POST {{base}}/sports
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "name": "Natación" }
+
+###
+POST {{base}}/sports
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "name": "Fútbol" }
+
+###
+POST {{base}}/sports
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "name": "Tenis" }
+
+### ---------------------------------------------------------------------
+### 2) PRECIOS (sport = id del deporte)
+POST {{base}}/prices
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "value": 15000, "sport": 1 }
+
+###
+POST {{base}}/prices
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "value": 12000, "sport": 2 }
+
+###
+POST {{base}}/prices
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "value": 18000, "sport": 3 }
+
+### ---------------------------------------------------------------------
+### 3) CURSOS / DICTADOS
+### Curso 1: Natación Lun y Mié 18:00-19:00, cupo 10 (curso "normal")
+POST {{base}}/courses
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{
+  "course_no": 1,
+  "days": ["Lunes", "Miercoles"],
+  "start_time": "18:00",
+  "end_time": "19:00",
+  "professor": "Laura Gómez",
+  "start_date": "2026-11-16",
+  "finish_date": "2027-03-31",
+  "quota": 10,
+  "sport": 1
+}
+
+### Curso 2: Fútbol Mié y Vie 18:30-19:30, cupo 10 -> CHOCA con el curso 1 los miércoles
+POST {{base}}/courses
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{
+  "course_no": 2,
+  "days": ["Miercoles", "Viernes"],
+  "start_time": "18:30",
+  "end_time": "19:30",
+  "professor": "Martín Pérez",
+  "start_date": "2026-11-16",
+  "finish_date": "2027-03-31",
+  "quota": 10,
+  "sport": 2
+}
+
+### Curso 3: Tenis Mar y Jue 10:00-11:00, cupo 1 -> sirve para mostrar "sin cupo"
+POST {{base}}/courses
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{
+  "course_no": 3,
+  "days": ["Martes", "Jueves"],
+  "start_time": "10:00",
+  "end_time": "11:00",
+  "professor": "Ana Ruiz",
+  "start_date": "2026-11-16",
+  "finish_date": "2027-03-31",
+  "quota": 1,
+  "sport": 3
+}
+
+### Curso 4: Natación Sáb 10:00-11:00, cupo 5 -> NO choca con nada
+POST {{base}}/courses
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{
+  "course_no": 4,
+  "days": ["Sabado"],
+  "start_time": "10:00",
+  "end_time": "11:00",
+  "professor": "Laura Gómez",
+  "start_date": "2026-11-16",
+  "finish_date": "2027-03-31",
+  "quota": 5,
+  "sport": 1
+}
+
+### ---------------------------------------------------------------------
+### 4) SOCIO EXTRA (para llenar el cupo del curso 3)
+### DNI de 7-8 dígitos. Si el registro pasa por /auth/register en tu app, usá esa ruta.
+POST {{base}}/clients
+Content-Type: {{json}}
+
+{
+  "name": "Lucía",
+  "surname": "Fernández",
+  "email": "sociodemo@mail.com",
+  "doc": "40111222",
+  "password": "demo1234",
+  "birth_date": "1998-05-10",
+  "type_user": "Socio"
+}
+
+### ---------------------------------------------------------------------
+### 5) Inscribir a Lucía al curso 3 (queda 1/1 = SIN CUPO)
+### client = id de Lucía (probablemente 3 si ya tenés admin=1 y un socio=2; verificá con GET /clients)
+GET {{base}}/clients
+Authorization: Bearer {{token}}
+
+###
+POST {{base}}/inscriptions
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "client": 3, "course": 3 }
+
+### ---------------------------------------------------------------------
+### 6) VERIFICAR: los cursos deben mostrar inscriptionsCount (curso 3 -> 1 de 1)
+GET {{base}}/courses
+Authorization: Bearer {{token}}
+
+### ---------------------------------------------------------------------
+### 7) PRUEBAS DE LAS REGLAS DE NEGOCIO (con el socio que ya tenías, id = 2)
+### Ajustá "client": 2 por el id real de tu socio.
+
+### 7a) Inscripción OK (Natación, curso 1)
+POST {{base}}/inscriptions
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "client": 2, "course": 1 }
+
+### 7b) CHOQUE DE HORARIO -> debe devolver 409 (curso 2 pisa al 1 el miércoles)
+POST {{base}}/inscriptions
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "client": 2, "course": 2 }
+
+### 7c) SIN CUPO -> debe devolver 409 (curso 3 ya tiene 1/1)
+POST {{base}}/inscriptions
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "client": 2, "course": 3 }
+
+### 7d) DUPLICADA -> debe devolver 409 (ya está en el curso 1)
+POST {{base}}/inscriptions
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "client": 2, "course": 1 }
+
+### 7e) Inscripción OK en curso sin conflicto (curso 4)
+POST {{base}}/inscriptions
+Content-Type: {{json}}
+Authorization: Bearer {{token}}
+
+{ "client": 2, "course": 4 }
+
+### 7f) DNI inválido -> debe devolver 400
+POST {{base}}/clients
+Content-Type: {{json}}
+
+{
+  "name": "Test",
+  "surname": "DNI",
+  "email": "test@demo.com",
+  "doc": "12AB",
+  "password": "demo1234",
+  "birth_date": "2000-01-01",
+  "type_user": "Socio"
+}

@@ -2,6 +2,11 @@ import { Entity, PrimaryKey, Property, ManyToOne, Unique } from '@mikro-orm/deco
 import { BaseEntity } from '../shared/db/baseEntity.entity.js'
 import { Client } from '../client/client.entity.js'
 
+export interface FeeDetail {
+    concept: string
+    amount: number
+}
+
 @Entity()
 @Unique({ properties: ['client', 'period'] }) //El PAR no se puede repetir, es decir, un cliente no puede tener dos fees para el mismo periodo
 export class Fee extends BaseEntity {
@@ -28,4 +33,7 @@ export class Fee extends BaseEntity {
 
     @Property({ onCreate: () => new Date() })
     generated_at: Date = new Date()
+
+    @Property({ type: 'json', nullable: true })
+    details: FeeDetail[] = []
 }
