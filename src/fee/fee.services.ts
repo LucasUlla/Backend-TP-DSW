@@ -26,7 +26,16 @@ export async function getOneFee(id: number) {
 
 export async function updateFee(id: number, data: EntityData<Fee>) {
     const em = getEm()
-    const fee = em.getReference(Fee, id)
+    const fee = await em.findOneOrFail(Fee, { id }, { populate: ['client'] })
+
+    if (data.paid === true) {
+        fee.paid_at = new Date()
+        if (!fee.payment_status) fee.payment_status = 'manual'
+    } else if (data.paid === false) {
+        fee.paid_at = null
+        if (fee.payment_status === 'manual') fee.payment_status = null
+    }
+
     em.assign(fee, data)
     await em.flush()
     return fee

@@ -34,6 +34,18 @@ export class Fee extends BaseEntity {
     @Property({ onCreate: () => new Date() })
     generated_at: Date = new Date()
 
+    @Property({ nullable: true })
+    payment_id: string | null = null
+
+    @Property({ nullable: true })
+    payment_status: string | null = null
+
+    @Property({ nullable: true })
+    paid_at: Date | null = null
+
+    @Property({ nullable: true })
+    payment_preference_id: string | null = null
+
     @Property({ type: 'json', nullable: true })
     details: FeeDetail[] = []
 }
