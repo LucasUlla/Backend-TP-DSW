@@ -10,6 +10,7 @@ import { courseRouter } from "./course/course.routes.js";
 import { inscriptionRouter } from "./inscription/inscription.routes.js";
 import { feeRouter } from "./fee/fee.routes.js";
 import { baseQuotaRouter } from './baseQuota/baseQuota.routes.js';
+import { paymentRouter } from './payment/payment.routes.js';
 
 const app = express();
 app.use(express.json()) //Middleware
@@ -29,6 +30,7 @@ app.use('/api/courses', courseRouter)
 app.use('/api/inscriptions', inscriptionRouter)
 app.use('/api/fees', feeRouter)
 app.use('/api/base-quota', baseQuotaRouter)
+app.use('/api/payments', paymentRouter)
 
 
 //Por si ingresa mal a la url (notar que no hay ninguna ruta)
@@ -40,7 +42,8 @@ console.log('Sincronizando schema...')
 await syncSchema() //never in production
 console.log('Schema sincronizado')
 
-app.listen(3000, ()=> {console.log("Server is runing on http://localhost:3000/")});
+const PORT = Number(process.env.PORT) || 3000
+app.listen(PORT, ()=> {console.log(`Server is runing on http://localhost:${PORT}/`)});
 
 
 
