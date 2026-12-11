@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express from "express";
+import express, { type Express } from "express";
 import cors from 'cors';
 import { clientRouter } from "./client/client.routes.js";
 import { orm, syncSchema } from './shared/db/orm.js';
@@ -12,7 +12,7 @@ import { feeRouter } from "./fee/fee.routes.js";
 import { baseQuotaRouter } from './baseQuota/baseQuota.routes.js';
 import { paymentRouter } from './payment/payment.routes.js';
 
-const app = express();
+export const app: Express = express();
 app.use(express.json()) //Middleware
 app.use(cors()) //Middleware
 
@@ -38,12 +38,16 @@ app.use((_,res) => {
     return res.status(404).send({message: "Resource not found"})
 })
 
-console.log('Sincronizando schema...')
-await syncSchema() //never in production
-console.log('Schema sincronizado')
+if (process.env.NODE_ENV !== 'test') {
+    console.log('Sincronizando schema...')
+    await syncSchema() //never in production
+    console.log('Schema sincronizado')
 
-const PORT = Number(process.env.PORT) || 3000
-app.listen(PORT, ()=> {console.log(`Server is runing on http://localhost:${PORT}/`)});
+    const PORT = Number(process.env.PORT) || 3000
+    app.listen(PORT, () => { console.log(`Server is runing on http://localhost:${PORT}/`) });
+}
+
+export default app
 
 
 

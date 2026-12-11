@@ -9,10 +9,11 @@ export const orm = await MikroORM.init({
     metadataProvider: TsMorphMetadataProvider,
     entities: ['dist/**/*.entity.js'],
     entitiesTs: ['src/**/*.entity.ts'],
-    dbName: 'club_gestion_socios',
+    preferTs: false,
+    dbName: process.env.DB_NAME ?? 'club_gestion_socios',
     clientUrl: process.env.DATABASE_URL,
     highlighter: new SqlHighlighter(),
-    debug: true,
+    debug: process.env.NODE_ENV !== 'test',
     schemaGenerator: { //never in production
         disableForeignKeys: true,
         createForeignKeyConstraints: true,
