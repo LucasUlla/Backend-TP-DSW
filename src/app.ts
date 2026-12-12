@@ -39,12 +39,16 @@ app.use((_,res) => {
 })
 
 if (process.env.NODE_ENV !== 'test') {
+  if (process.env.SYNC_SCHEMA === 'true') {
     console.log('Sincronizando schema...')
-    await syncSchema() //never in production
+    await syncSchema()
     console.log('Schema sincronizado')
+  }
 
-    const PORT = Number(process.env.PORT) || 3000
-    app.listen(PORT, () => { console.log(`Server is runing on http://localhost:${PORT}/`) });
+  const PORT = Number(process.env.PORT) || 3000
+  app.listen(PORT, () => {
+    console.log(`Server is runing on http://localhost:${PORT}/`)
+  })
 }
 
 export default app
