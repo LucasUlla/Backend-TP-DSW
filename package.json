@@ -6,6 +6,8 @@
   "main": "app.js",
   "scripts": {
     "start:dev": "tsc-watch --noClear -p ./tsconfig.json --onSuccess \"node ./dist/app.js\"",
+    "build": "tsc -p tsconfig.json",
+    "start": "node ./dist/app.js",
     "clean": "rimraf dist temp tsconfig.tsbuildinfo",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "pretest": "tsc -p tsconfig.json",
@@ -42,5 +44,10 @@
     "jsonwebtoken": "^9.0.3",
     "mercadopago": "^3.6.2",
     "reflect-metadata": "0.2.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "bcrypt"
+    ]
   }
 }
